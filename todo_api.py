@@ -69,8 +69,8 @@ def create_table():
     """)
 
     cur.execute("""
-        CREAT TABLE IF NOT EXISTS urls (
-            id SERIEL PRIMARY KEY,
+        CREATE TABLE IF NOT EXISTS urls (
+            id SERIAL PRIMARY KEY,
             short_code TEXT UNIQUE,
             original_url TEXT
         )
