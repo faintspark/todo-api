@@ -1,13 +1,15 @@
 import os
+import random
+import string
 import sqlite3
 import psycopg2
 import datetime
 from pydantic import BaseModel
 from jose import jwt, JWTError
 from passlib.context import CryptContext
-from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 app = FastAPI()
 
@@ -63,6 +65,14 @@ def create_table():
             id SERIAL PRIMARY KEY,
             username TEXT UNIQUE,
             password TEXT
+        )
+    """)
+
+    cur.execute("""
+        CREAT TABLE IF NOT EXISTS urls (
+            id SERIEL PRIMARY KEY,
+            short_code TEXT UNIQUE,
+            original_url TEXT
         )
     """)
 
@@ -194,3 +204,40 @@ def login(user: UserLogin):
     token = create_access_token({"username": user.username})
 
     return {"message": "Login Successful!", "token": token}
+
+class URLCreate(BaseModel):
+    url: str
+
+@app.post("/shorten")
+def shorten(data: URLCreate):
+    short_code = "".join(random.choices(string.ascii_letters + string.digits, k=5))
+
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "INSERT INTO url (short_code, original_url) VALUES (%s, %s)",
+        (short_code, data.url)
+    )
+    connection.commit()
+    connection.close()
+
+    base_url = "https://todo-api-production-750858a8.up.railway.app/"
+    return {"short_url": f"{base_url}{short_code}"}
+
+@app.get("/{code}")
+def redirect_url(code: str):
+    connection = psycopg2.connect(os.environ.get("DATABSE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT original_url FROM urls WHERE short_code = %s",
+        (code,)
+    )
+    result = cursor.fetchone()
+    connection.close()
+
+    if result:
+        return RedirectResponse(url=result[0])
+    else:
+        return {"error": "URL not found"}
