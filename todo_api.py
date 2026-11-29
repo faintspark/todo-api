@@ -227,7 +227,7 @@ def shorten(data: URLCreate):
 
 @app.get("/{code}")
 def redirect_url(code: str):
-    connection = psycopg2.connect(os.environ.get("DATABSE_URL"))
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
     cursor = connection.cursor()
 
     cursor.execute(
