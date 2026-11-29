@@ -216,7 +216,7 @@ def shorten(data: URLCreate):
     cursor = connection.cursor()
 
     cursor.execute(
-        "INSERT INTO url (short_code, original_url) VALUES (%s, %s)",
+        "INSERT INTO urls (short_code, original_url) VALUES (%s, %s)",
         (short_code, data.url)
     )
     connection.commit()
