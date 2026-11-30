@@ -255,7 +255,7 @@ class TextToSummarize(BaseModel):
 def summarize_text(data: TextToSummarize):
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-20b",
             messages=[
                 {"role": "system", "content": "You are a helpful assistant that summarizes text concisely"},
                 {"role": "user", "content": f"Please summarize this: {data.text}"}
