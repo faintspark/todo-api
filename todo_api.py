@@ -4,6 +4,7 @@ import string
 import sqlite3
 import psycopg2
 import datetime
+from openai import OpenAI
 from pydantic import BaseModel
 from jose import jwt, JWTError
 from passlib.context import CryptContext
@@ -15,6 +16,11 @@ app = FastAPI()
 
 SECRET_KEY = "musa_ultra_secret_key"
 ALGORITHM = "HS256"
+
+client = OpenAI(
+    api_key=os.environ.get("GROQ_API_KEY"),
+    base_url="https://api.groq.com/openai/v1"
+)
 
 security = HTTPBearer()
 
@@ -241,3 +247,22 @@ def redirect_url(code: str):
         return RedirectResponse(url=result[0])
     else:
         return {"error": "URL not found"}
+
+class TextToSummarize(BaseModel):
+    text: str
+
+@app.post("/summarize")
+def summarize_text(data: TextToSummarize):
+    try:
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {"role": "system", "content": "You are a helpful assistant that summarizes text concisely"},
+                {"role": "user", "content": f"Please summarize this: {data.text}"}
+            ]
+        )
+
+        summary = response.choices[0].message.content
+        return {"summary": summary}
+    except Exception as e:
+        return {"error": str(e)}
