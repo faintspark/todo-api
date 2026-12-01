@@ -322,7 +322,7 @@ def scrape_leads(request: LeadSearchRequest):
         return {"error": str(e)}
 
 @app.get("/leads")
-def get_leads(username: str = Depends.verify_token):
+def get_leads(username: str = Depends(verify_token)):
     connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
     cursor = connection.cursor()
 
