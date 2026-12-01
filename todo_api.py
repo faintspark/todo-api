@@ -242,6 +242,25 @@ def shorten(data: URLCreate):
     base_url = "https://todo-api-production-750858a8.up.railway.app/"
     return {"short_url": f"{base_url}{short_code}"}
 
+@app.get("/leads")
+def get_leads(username: str = Depends(verify_token)):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT company_name, email, website FROM leads")
+    rows = cursor.fetchall()
+    connection.close()
+
+    lead_list = []
+
+    for row in rows:
+        lead_list.append({
+            "company": row[0],
+            "email": row[1],
+            "website": row[2]
+        })
+    return lead_list
+
 @app.get("/{code}")
 def redirect_url(code: str):
     connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
@@ -320,22 +339,3 @@ def scrape_leads(request: LeadSearchRequest):
 
     except Exception as e:
         return {"error": str(e)}
-
-@app.get("/leads")
-def get_leads(username: str = Depends(verify_token)):
-    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
-    cursor = connection.cursor()
-
-    cursor.execute("SELECT company_name, email, website FROM leads")
-    rows = cursor.fetchall()
-    connection.close()
-
-    lead_list = []
-
-    for row in rows:
-        lead_list.append({
-            "company": row[0],
-            "email": row[1],
-            "website": row[2]
-        })
-    return lead_list
