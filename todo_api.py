@@ -86,7 +86,7 @@ def create_table():
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS leads (
-            is SERIAL PRIMARY KEY,
+            id SERIAL PRIMARY KEY,
             company_name TEXT UNIQUE,
             email TEXT,
             website TEXT
