@@ -281,7 +281,7 @@ def summarize_text(data: TextToSummarize):
 class LeadSearchRequest(BaseModel):
     Search_term: str
 
-@app.post("/scrape_leads"):
+@app.post("/scrape_leads")
 def scrape_leads(request: LeadSearchRequest):
     url = "http://quotes.toscrape.com"
 
