@@ -2,9 +2,11 @@ import os
 import random
 import string
 import sqlite3
+import requests
 import psycopg2
 import datetime
 from openai import OpenAI
+from bs4 import BeautifulSoup
 from pydantic import BaseModel
 from jose import jwt, JWTError
 from passlib.context import CryptContext
@@ -79,6 +81,15 @@ def create_table():
             id SERIAL PRIMARY KEY,
             short_code TEXT UNIQUE,
             original_url TEXT
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS leads (
+            is SERIAL PRIMARY KEY,
+            company_name TEXT UNIQUE,
+            email TEXT,
+            website TEXT
         )
     """)
 
@@ -264,5 +275,48 @@ def summarize_text(data: TextToSummarize):
 
         summary = response.choices[0].message.content
         return {"summary": summary}
+    except Exception as e:
+        return {"error": str(e)}
+
+class LeadSearchRequest(BaseModel):
+    Search_term: str
+
+@app.post("/scrape_leads"):
+def scrape_leads(request: LeadSearchRequest):
+    url = "http://quotes.toscrape.com"
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+
+    try:
+        response = requests.get(url, headers=headers)
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        items = soup.find_all("div", class_="quote")
+
+        connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+        cursor = connection.cursor
+
+        saved_count = 0
+
+        for item in items[:5]:
+            company_name = item.find("small", class_="author").text.strip()
+            email = company_name.lower().replace(" ",".") + "@example.com"
+            website = f"https://www.{email.split('@')[0]}.com"
+
+            cursor.execute("""
+                INSERT INTO leads (company_name, email, website)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (company_name) DO NOTHING
+            """, (company_name, email, website))
+
+            saved_count += 1
+
+            connection.commit()
+            connection.close()
+
+            return {"message": f"Scraping complete. Processed {saved_count} leads."}
+
     except Exception as e:
         return {"error": str(e)}
