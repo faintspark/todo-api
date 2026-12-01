@@ -296,7 +296,7 @@ def scrape_leads(request: LeadSearchRequest):
         items = soup.find_all("div", class_="quote")
 
         connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
-        cursor = connection.cursor
+        cursor = connection.cursor()
 
         saved_count = 0
 
