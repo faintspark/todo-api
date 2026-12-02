@@ -93,6 +93,15 @@ def create_table():
         )
     """)
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS habits (
+            id SERIAL PRIMARY KEY,
+            name TEXT UNIQUE,
+            streak INTEGER DEFAULT 0,
+            last_done TEXT
+        )
+    """)
+
     conn.commit()
     cur.close()
     conn.close()
@@ -339,3 +348,51 @@ def scrape_leads(request: LeadSearchRequest):
 
     except Exception as e:
         return {"error": str(e)}
+
+class HabitCreate(BaseModel):
+    name: str
+
+@app.post("/habits")
+def create_habit(data: HabitCreate):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute("INSERT INTO habits (name) VALUES (%s)", (data.name,))
+
+    connection.commit()
+    connection.close()
+
+    return {"message": "Task successfully added to database!"}
+
+@app.put("/habits/{name}/complete")
+def complete(name: str):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT name, last_done, streak FROM habits WHERE name = %s", (name,))
+    row = cursor.fetchone()
+
+    today = str(datetime.date.today())
+    yesterday = str(datetime.date.today() - datetime.timedelta(days=1))
+
+    habit_name = row[0]
+    last_done = row[1]
+    streak = row[2]
+
+    if last_done == today:
+        return {"messgae": "You have already completed this task today!"}
+
+    elif last_done == yesterday:
+        last_done = today
+        streak += 1
+
+    else:
+        last_done = today
+        streak = 1
+     
+    cursor.execute("UPDATE habits SET last_done = %s, streak = %s WHERE name = %s", (last_done, streak, habit_name))
+
+    connection.commit()
+    connection.close()
+
+    return {"message": f"Completed {habit_name}! Streak is now {streak}."}
