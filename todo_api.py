@@ -270,23 +270,6 @@ def get_leads(username: str = Depends(verify_token)):
         })
     return lead_list
 
-@app.get("/{code}")
-def redirect_url(code: str):
-    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
-    cursor = connection.cursor()
-
-    cursor.execute(
-        "SELECT original_url FROM urls WHERE short_code = %s",
-        (code,)
-    )
-    result = cursor.fetchone()
-    connection.close()
-
-    if result:
-        return RedirectResponse(url=result[0])
-    else:
-        return {"error": "URL not found"}
-
 class TextToSummarize(BaseModel):
     text: str
 
@@ -341,10 +324,10 @@ def scrape_leads(request: LeadSearchRequest):
 
             saved_count += 1
 
-            connection.commit()
-            connection.close()
+        connection.commit()
+        connection.close()
 
-            return {"message": f"Scraping complete. Processed {saved_count} leads."}
+        return {"message": f"Scraping complete. Processed {saved_count} leads."}
 
     except Exception as e:
         return {"error": str(e)}
@@ -396,3 +379,35 @@ def complete(name: str):
     connection.close()
 
     return {"message": f"Completed {habit_name}! Streak is now {streak}."}
+
+@app.get("/habits")
+def get_habits(username: str, Depends(verify_token)):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT id, name, streak, last_done FROM habits")
+    rows = cursor.fetchall()
+
+    habits = []
+
+    for row in rows:
+        habits.append({"id": row[0], "name": row[1], "streak": row[2], "last_done": row[3]})
+
+    return habits
+
+@app.get("/{code}")
+def redirect_url(code: str):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT original_url FROM urls WHERE short_code = %s",
+        (code,)
+    )
+    result = cursor.fetchone()
+    connection.close()
+
+    if result:
+        return RedirectResponse(url=result[0])
+    else:
+        return {"error": "URL not found"}
