@@ -381,7 +381,7 @@ def complete(name: str):
     return {"message": f"Completed {habit_name}! Streak is now {streak}."}
 
 @app.get("/habits")
-def get_habits(username: str, Depends(verify_token)):
+def get_habits(username: str = Depends(verify_token)):
     connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
     cursor = connection.cursor()
 
