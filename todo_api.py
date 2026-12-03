@@ -402,23 +402,6 @@ def get_habits(username: str = Depends(verify_token)):
 
     return habits
 
-@app.get("/{code}")
-def redirect_url(code: str):
-    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
-    cursor = connection.cursor()
-
-    cursor.execute(
-        "SELECT original_url FROM urls WHERE short_code = %s",
-        (code,)
-    )
-    result = cursor.fetchone()
-    connection.close()
-
-    if result:
-        return RedirectResponse(url=result[0])
-    else:
-        return {"error": "URL not found"}
-
 @app.post("/scrape_books")
 def scrape_books():
     connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
@@ -431,7 +414,7 @@ def scrape_books():
 
         headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    }
+    }s
 
         response = requests.get(url, headers=headers)
 
@@ -452,3 +435,37 @@ def scrape_books():
     connection.close()
 
     return {"message": f"Successfully added {total_books} books to database!"}
+
+@app.get("/books")
+def get_books():
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT title, price FROM books")
+    rows = cursor.fetchall()
+
+    all_books = []
+
+    for row in rows:
+        all_books.append({"title": row[0], "price": row[1]})
+
+    connection.close()
+
+    return all_books
+
+@app.get("/{code}")
+def redirect_url(code: str):
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT original_url FROM urls WHERE short_code = %s",
+        (code,)
+    )
+    result = cursor.fetchone()
+    connection.close()
+
+    if result:
+        return RedirectResponse(url=result[0])
+    else:
+        return {"error": "URL not found"}
