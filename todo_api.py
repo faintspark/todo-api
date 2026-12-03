@@ -102,6 +102,13 @@ def create_table():
         )
     """)
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS books (
+            title TEXT UNIQUE,
+            price TEXT
+        )
+    """)
+
     conn.commit()
     cur.close()
     conn.close()
@@ -411,3 +418,37 @@ def redirect_url(code: str):
         return RedirectResponse(url=result[0])
     else:
         return {"error": "URL not found"}
+
+@app.post("/scrape_books")
+def scrape_books():
+    connection = psycopg2.connect(os.environ.get("DATABASE_URL"))
+    cursor =  connection.cursor()
+
+    total_books = 0
+
+    for page in range(1, 4):
+        url = f"https://books.toscrape.com/catalogue/page-{page}.html"
+
+        headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+
+        response = requests.get(url, headers=headers)
+
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        books = soup.find_all("article", class_="product_pod")
+
+        for book in books:
+
+            title = book.find("h3").find("a")["title"]
+            price = book.find("p", class_="price_color").text.strip()
+
+            cursor.execute("INSERT INTO books (title, price) VALUES (%s, %s) ON CONFLICT (title) DO NOTHING", (title, price))
+
+            total_books += 1
+            
+    connection.commit()
+    connection.close()
+
+    return {"message": f"Successfully added {total_books} books to database!"}
