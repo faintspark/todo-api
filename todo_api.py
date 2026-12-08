@@ -1,7 +1,6 @@
 import os
 import random
 import string
-import sqlite3
 import requests
 import psycopg2
 import datetime
@@ -13,8 +12,23 @@ from passlib.context import CryptContext
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 app = FastAPI()
+scheduler = BackgroundScheduler()
+
+def test_ping():
+    print("Ping!", flush=True)
+
+scheduler.add_job(test_ping, "cron", hour=12, minute=9)
+
+@app.on_event("startup")
+def start_scheduler():
+    scheduler.start()
+
+@app.on_event("shutdown")
+def stop_scheduler():
+    scheduler.shutdown()
 
 SECRET_KEY = "musa_ultra_secret_key"
 ALGORITHM = "HS256"
@@ -469,3 +483,5 @@ def redirect_url(code: str):
         return RedirectResponse(url=result[0])
     else:
         return {"error": "URL not found"}
+
+    
