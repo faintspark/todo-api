@@ -11,18 +11,19 @@ def create_table():
     cur = conn.cursor()
 
     cur.execute("""
-        CREATE TABLE IF NOT EXISTS tasks (
-            id SERIAL PRIMARY KEY,
-            task TEXT,
-            is_done INTEGER DEFAULT 0
-        )
-    """)
-
-    cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY,
             username TEXT UNIQUE,
             password TEXT
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            id SERIAL PRIMARY KEY,
+            task TEXT,
+            is_done INTEGER DEFAULT 0,
+            user_id INTEGER REFERENCES users(id) ON DELETE CASCADE
         )
     """)
 
