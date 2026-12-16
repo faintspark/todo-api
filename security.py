@@ -1,10 +1,11 @@
+import os
 import datetime
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi import Depends, HTTPException
 
-SECRET_KEY = "musa_ultra_secret_key"
+SECRET_KEY = os.environ.get("SECRET_KEY")
 ALGORITHM = "HS256"
 
 security = HTTPBearer()
