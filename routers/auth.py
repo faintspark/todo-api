@@ -40,17 +40,18 @@ def login(user: UserLogin):
     connection = get_db()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT password FROM users WHERE username = %s", (user.username,))
+    cursor.execute("SELECT id, password FROM users WHERE username = %s", (user.username,))
     result = cursor.fetchone()
     connection.close()
 
     if not result:
         return {"error": "User not found!"}
 
-    stored_hash_password = result[0]
+    user_id = result[0]
+    stored_hash_password = result[1]
     if not verify_password(user.password, stored_hash_password):
         return {"error": "Incorrect Password!"}
 
-    token = create_access_token({"username": user.username})
+    token = create_access_token({"user_id": user_id})
 
     return {"message": "Login Successful!", "token": token}
